@@ -14,14 +14,20 @@ const {
 const express = require("express");
 const bodyParser = require("body-parser");
 const { requireAdmin } = require("./auth");
+const { writeLimiter } = require("./rateLimit");
 const { Tables, PrivateTables, WritableTables, StorageBucket } = require("../utils/constants");
 
 const app = express();
 const port = process.env.PORT;
 
-app.use(bodyParser.json());
+// Vercel puts the client IP in X-Forwarded-For; needed to rate limit per visitor.
+app.set("trust proxy", 1);
 
+// cors goes first so the browser can read a 429, and the limiter goes before
+// body parsing and auth so blocked requests cost as little as possible.
 app.use(cors());
+app.use("/api", writeLimiter);
+app.use(bodyParser.json());
 
 const tables = Tables;
 app.use("/api", (req, res, next) => {
