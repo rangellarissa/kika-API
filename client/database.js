@@ -27,6 +27,23 @@ function buildSelect(table) {
   return "*";
 }
 
+// residencia.imagens is an array of imagem ids; reads return the rows themselves, in the
+// same order. Writes still take ids.
+async function withImages(rows) {
+  const ids = rows.flatMap((row) => row.imagens || []);
+  let images = [];
+  if (ids.length) {
+    const { data, error } = await supabase.from("imagem").select("id, imageURL, legenda").in("id", ids);
+    if (error) throw error;
+    images = data;
+  }
+  const byId = new Map(images.map((image) => [image.id, image]));
+  return rows.map((row) => ({
+    ...row,
+    imagens: (row.imagens || []).map((id) => byId.get(id)).filter(Boolean),
+  }));
+}
+
 async function findAll(table) {
   if (tableWithImages.includes(table)) {
 
@@ -64,7 +81,7 @@ async function findAll(table) {
   if (error) {
     throw error;
   }
-  return data;
+  return table === "residencia" ? withImages(data) : data;
 }
 
 async function findOne(table, id) {
@@ -74,6 +91,8 @@ async function findOne(table, id) {
     .eq("id", id);
 
   if (error) throw error;
+
+  if (table === "residencia" && data?.length) return (await withImages(data))[0];
 
   return data ? data[0] : null;
 }
@@ -122,6 +141,8 @@ async function findBySlug(table, slug) {
     .maybeSingle();
 
   if (error) throw error;
+
+  if (table === "residencia" && data) return (await withImages([data]))[0];
 
   return data
 }
