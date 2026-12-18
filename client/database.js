@@ -27,7 +27,10 @@ function buildSelect(table) {
   return "*";
 }
 
-// residencia.imagens is an array of imagem ids; reads return the rows themselves, in the
+// These tables store an array of imagem ids in "imagens".
+const tablesWithImageList = ['residencia', 'project'];
+
+// imagens is an array of imagem ids; reads return the rows themselves, in the
 // same order. Writes still take ids.
 async function withImages(rows) {
   const ids = rows.flatMap((row) => row.imagens || []);
@@ -81,7 +84,7 @@ async function findAll(table) {
   if (error) {
     throw error;
   }
-  return table === "residencia" ? withImages(data) : data;
+  return tablesWithImageList.includes(table) ? withImages(data) : data;
 }
 
 async function findOne(table, id) {
@@ -92,7 +95,7 @@ async function findOne(table, id) {
 
   if (error) throw error;
 
-  if (table === "residencia" && data?.length) return (await withImages(data))[0];
+  if (tablesWithImageList.includes(table) && data?.length) return (await withImages(data))[0];
 
   return data ? data[0] : null;
 }
