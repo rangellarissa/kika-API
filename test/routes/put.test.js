@@ -4,9 +4,11 @@ const app = require("../../api/index");
 const database = require("../../client/database");
 const { getUser } = require("../helpers/users");
 const { send } = require("../helpers/client");
+const { internalError, silenceLog, expectLogged } = require("../helpers/errors");
 
 beforeEach(() => {
   jest.resetAllMocks();
+  silenceLog();
   database.supabase.auth.getUser.mockImplementation(getUser);
 });
 
@@ -52,6 +54,7 @@ describe("PUT /api/:table/:id", () => {
     const response = await put("/api/obra/7", { nada: 1 });
 
     expect(response.status).toBe(500);
-    expect(response.body).toEqual({ error: "unknown column" });
+    expect(response.body).toEqual(internalError);
+    expectLogged("unknown column");
   });
 });

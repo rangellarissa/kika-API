@@ -14,6 +14,7 @@ const app = require("../../api/index");
 const database = require("../../client/database");
 const { PublicTables, PrivateTables } = require("../../utils/constants");
 const { getUser, bearer } = require("../helpers/users");
+const { internalError, silenceLog, expectLogged } = require("../helpers/errors");
 
 const get = (path, token) => {
   const call = request(app).get(path);
@@ -22,6 +23,7 @@ const get = (path, token) => {
 
 beforeEach(() => {
   jest.resetAllMocks();
+  silenceLog();
   database.supabase.auth.getUser.mockImplementation(getUser);
 });
 
@@ -56,14 +58,14 @@ describe("GET /api/:table", () => {
     expect(database.findAll).not.toHaveBeenCalled();
   });
 
-  // Current behaviour: the database message reaches any visitor.
-  test("answers 500 with the database message when the query fails", async () => {
+  test("answers 500 without the database message when the query fails", async () => {
     database.findAll.mockRejectedValue(new Error("connection lost"));
 
     const response = await get("/api/obra");
 
     expect(response.status).toBe(500);
-    expect(response.body).toEqual({ error: "connection lost" });
+    expect(response.body).toEqual(internalError);
+    expectLogged("connection lost");
   });
 });
 
@@ -107,7 +109,8 @@ describe("GET /api/:table/:id", () => {
     const response = await get("/api/obra/abc");
 
     expect(response.status).toBe(500);
-    expect(response.body).toEqual({ error: "invalid input syntax for type bigint" });
+    expect(response.body).toEqual(internalError);
+    expectLogged("invalid input syntax for type bigint");
   });
 });
 
@@ -149,7 +152,8 @@ describe("GET /api/:table/by-slug/:slug", () => {
     const response = await get("/api/residencia/by-slug/x");
 
     expect(response.status).toBe(500);
-    expect(response.body).toEqual({ error: "connection lost" });
+    expect(response.body).toEqual(internalError);
+    expectLogged("connection lost");
   });
 });
 
