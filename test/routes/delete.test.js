@@ -4,9 +4,11 @@ const app = require("../../api/index");
 const database = require("../../client/database");
 const { getUser } = require("../helpers/users");
 const { send } = require("../helpers/client");
+const { internalError, silenceLog, expectLogged } = require("../helpers/errors");
 
 beforeEach(() => {
   jest.resetAllMocks();
+  silenceLog();
   database.supabase.auth.getUser.mockImplementation(getUser);
 });
 
@@ -49,7 +51,8 @@ describe("DELETE /api/:table/:id", () => {
     const response = await del("/api/imagem/1");
 
     expect(response.status).toBe(500);
-    expect(response.body).toEqual({ error: "still referenced" });
+    expect(response.body).toEqual(internalError);
+    expectLogged("still referenced");
   });
 });
 

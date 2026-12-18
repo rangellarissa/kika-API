@@ -4,12 +4,14 @@ const app = require("../../api/index");
 const database = require("../../client/database");
 const { getUser } = require("../helpers/users");
 const { send } = require("../helpers/client");
+const { internalError, silenceLog, expectLogged } = require("../helpers/errors");
 
 const createSignedUploadUrl = jest.fn();
 const getPublicUrl = jest.fn();
 
 beforeEach(() => {
   jest.resetAllMocks();
+  silenceLog();
   database.supabase.auth.getUser.mockImplementation(getUser);
   database.supabase.storage.from.mockReturnValue({ createSignedUploadUrl, getPublicUrl });
   createSignedUploadUrl.mockResolvedValue({ data: { token: "t", signedUrl: "https://storage/signed" }, error: null });
@@ -67,6 +69,7 @@ describe("POST /api/upload-url", () => {
     const response = await upload({ filename: "a.png" });
 
     expect(response.status).toBe(500);
-    expect(response.body).toEqual({ error: "bucket not found" });
+    expect(response.body).toEqual(internalError);
+    expectLogged("bucket not found");
   });
 });

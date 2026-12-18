@@ -37,6 +37,13 @@ app.use("/api", (req, res, next) => {
 
 const slugTables = ["exposicao", "residencia"];
 
+// The real error goes to the server log only: database messages can reveal table and
+// column names to visitors.
+function serverError(req, res, error) {
+  console.error(`${req.method} ${req.originalUrl}`, error);
+  res.status(500).json({ message: "Erro interno. Tente novamente." });
+}
+
 app.get("/", async (req, res) => {
  res.json("Hello world")
 })
@@ -88,7 +95,7 @@ app.post("/api/upload-url", requireAdmin, async (req, res) => {
       publicUrl: pub.publicUrl,
     });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    serverError(req, res, error);
   }
 });
 
@@ -97,7 +104,7 @@ app.get("/api/:table", validateTable(Tables), readTable, async (req, res) => {
     const data = await findAll(req.params.table);
     res.json(data);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    serverError(req, res, error);
   }
 });
 
@@ -128,9 +135,7 @@ app.get("/api/:table/by-slug/:slug", async (req, res) => {
     res.json(data);
 
   } catch (error) {
-    res.status(500).json({
-      error: error.message,
-    });
+    serverError(req, res, error);
   }
 });
 
@@ -146,7 +151,7 @@ app.get("/api/:table/:id", validateTable(Tables), readTable, async (req, res) =>
 
     res.json(data);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    serverError(req, res, error);
   }
 });
 
@@ -155,7 +160,7 @@ app.post("/api/:table", requireAdmin, validateTable(WritableTables), async (req,
     const created = await create(req.params.table, req.body);
     res.status(201).json(created);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    serverError(req, res, error);
   }
 });
 
@@ -171,7 +176,7 @@ app.put("/api/:table/:id", requireAdmin, validateTable(WritableTables), async (r
 
     res.json(updated[0]);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    serverError(req, res, error);
   }
 });
 
@@ -183,7 +188,7 @@ app.delete("/api/:table/:id", requireAdmin, validateTable(WritableTables), async
 
     res.status(204).end();
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    serverError(req, res, error);
   }
 });
 

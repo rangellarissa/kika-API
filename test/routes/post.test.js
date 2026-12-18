@@ -4,10 +4,12 @@ const app = require("../../api/index");
 const database = require("../../client/database");
 const { getUser } = require("../helpers/users");
 const { send } = require("../helpers/client");
+const { internalError, silenceLog, expectLogged } = require("../helpers/errors");
 const { WritableTables } = require("../../utils/constants");
 
 beforeEach(() => {
   jest.resetAllMocks();
+  silenceLog();
   database.supabase.auth.getUser.mockImplementation(getUser);
 });
 
@@ -51,13 +53,13 @@ describe("POST /api/:table", () => {
     expect(database.create).not.toHaveBeenCalled();
   });
 
-  // Current behaviour: the database message is sent back.
   test("answers 500 when the insert fails", async () => {
     database.create.mockRejectedValue(new Error("duplicate key"));
 
     const response = await post("/api/obra", {});
 
     expect(response.status).toBe(500);
-    expect(response.body).toEqual({ error: "duplicate key" });
+    expect(response.body).toEqual(internalError);
+    expectLogged("duplicate key");
   });
 });
