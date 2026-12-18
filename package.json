@@ -5,7 +5,7 @@
   "description": "API for kika-app",
   "main": "index.js",
   "scripts": {
-    "test": "test",
+    "test": "jest",
     "start": "node api/index.js",
     "dev": "nodemon api/index.js"
   },
@@ -34,6 +34,17 @@
     "node": "^20.19.5"
   },
   "devDependencies": {
-    "nodemon": "^3.0.1"
+    "jest": "^30.5.2",
+    "nodemon": "^3.0.1",
+    "supertest": "^7.3.2"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "setupFiles": [
+      "<rootDir>/test/setup.js"
+    ],
+    "testMatch": [
+      "<rootDir>/test/**/*.test.js"
+    ]
   }
 }
