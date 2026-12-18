@@ -45,6 +45,19 @@
     ],
     "testMatch": [
       "<rootDir>/test/**/*.test.js"
-    ]
+    ],
+    "collectCoverageFrom": [
+      "api/**/*.js",
+      "client/**/*.js",
+      "utils/**/*.js"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "statements": 90,
+        "branches": 90,
+        "functions": 90,
+        "lines": 90
+      }
+    }
   }
 }
