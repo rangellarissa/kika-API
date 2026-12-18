@@ -15,6 +15,7 @@ const express = require("express");
 const bodyParser = require("body-parser");
 const { requireAdmin } = require("./auth");
 const { writeLimiter } = require("./rateLimit");
+const { serverError } = require("../utils/errors");
 const { Tables, PrivateTables, WritableTables, StorageBucket } = require("../utils/constants");
 
 const app = express();
@@ -36,13 +37,6 @@ app.use("/api", (req, res, next) => {
 });
 
 const slugTables = ["exposicao", "residencia"];
-
-// The real error goes to the server log only: database messages can reveal table and
-// column names to visitors.
-function serverError(req, res, error) {
-  console.error(`${req.method} ${req.originalUrl}`, error);
-  res.status(500).json({ message: "Erro interno. Tente novamente." });
-}
 
 app.get("/", async (req, res) => {
  res.json("Hello world")

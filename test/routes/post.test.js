@@ -38,6 +38,17 @@ describe("POST /api/:table", () => {
     expect(database.create).not.toHaveBeenCalled();
   });
 
+  test("answers 500 when the token can't be checked", async () => {
+    database.supabase.auth.getUser.mockRejectedValue(new Error("auth down"));
+
+    const response = await post("/api/obra", {});
+
+    expect(response.status).toBe(500);
+    expect(response.body).toEqual(internalError);
+    expect(database.create).not.toHaveBeenCalled();
+    expectLogged("auth down");
+  });
+
   test.each(["usuario", "nada"])("answers 400 for %s, which can't be written", async (table) => {
     const response = await post(`/api/${table}`, {});
 

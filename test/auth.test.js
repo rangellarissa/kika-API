@@ -4,6 +4,7 @@ jest.mock("../client/database", () => ({
 
 const { requireAdmin } = require("../api/auth");
 const { supabase } = require("../client/database");
+const { internalError, silenceLog, expectLogged } = require("./helpers/errors");
 
 const run = async (authorization) => {
   const req = { headers: authorization === undefined ? {} : { authorization } };
@@ -68,15 +69,14 @@ test("lets an admin through", async () => {
   expect(res.status).not.toHaveBeenCalled();
 });
 
-// Current behaviour, a known problem: Express 4 does not catch this rejection,
-// so the request never gets an answer.
-test("rejects without answering when getUser throws", async () => {
+test("answers 500 and logs when getUser throws", async () => {
+  silenceLog();
   supabase.auth.getUser.mockRejectedValue(new Error("boom"));
-  const res = { status: jest.fn(), json: jest.fn() };
-  const next = jest.fn();
 
-  await expect(requireAdmin({ headers: { authorization: "Bearer abc" } }, res, next)).rejects.toThrow("boom");
+  const { res, next } = await run("Bearer abc");
 
-  expect(res.status).not.toHaveBeenCalled();
+  expect(res.status).toHaveBeenCalledWith(500);
+  expect(res.json).toHaveBeenCalledWith(internalError);
   expect(next).not.toHaveBeenCalled();
+  expectLogged("boom");
 });
