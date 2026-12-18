@@ -52,9 +52,12 @@ describe("POST /api/upload-url", () => {
     expect(createSignedUploadUrl).not.toHaveBeenCalled();
   });
 
-  // Current behaviour, a known problem: this should be a 400.
-  test("answers 500 for a filename that is not text", async () => {
-    expect((await upload({ filename: 5 })).status).toBe(500);
+  test.each([5, true, ["a.png"], { name: "a.png" }])("answers 400 when filename is %j", async (filename) => {
+    const response = await upload({ filename });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ message: "filename deve ser um texto" });
+    expect(createSignedUploadUrl).not.toHaveBeenCalled();
   });
 
   test("refuses visitors and other users", async () => {

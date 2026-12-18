@@ -72,6 +72,9 @@ app.post("/api/upload-url", requireAdmin, async (req, res) => {
     if (!filename) {
       return res.status(400).json({ message: "filename é obrigatório" });
     }
+    if (typeof filename !== "string") {
+      return res.status(400).json({ message: "filename deve ser um texto" });
+    }
     const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, "_");
     const path = `${Date.now()}-${safeName}`;
 
