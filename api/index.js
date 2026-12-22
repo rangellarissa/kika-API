@@ -16,6 +16,7 @@ const bodyParser = require("body-parser");
 const { requireAdmin } = require("./auth");
 const { writeLimiter } = require("./rateLimit");
 const { serverError } = require("../utils/errors");
+const { rebuildSite } = require("../utils/deployHook");
 const { Tables, PrivateTables, WritableTables, StorageBucket } = require("../utils/constants");
 
 const app = express();
@@ -155,6 +156,7 @@ app.get("/api/:table/:id", validateTable(Tables), readTable, async (req, res) =>
 app.post("/api/:table", requireAdmin, validateTable(WritableTables), async (req, res) => {
   try {
     const created = await create(req.params.table, req.body);
+    await rebuildSite(req.params.table, req.method);
     res.status(201).json(created);
   } catch (error) {
     serverError(req, res, error);
@@ -171,6 +173,7 @@ app.put("/api/:table/:id", requireAdmin, validateTable(WritableTables), async (r
       return res.status(404).json({ message: "Não existe" });
     }
 
+    await rebuildSite(table, req.method);
     res.json(updated[0]);
   } catch (error) {
     serverError(req, res, error);
@@ -182,6 +185,7 @@ app.delete("/api/:table/:id", requireAdmin, validateTable(WritableTables), async
     const { table, id } = req.params;
 
     await remove(table, id);
+    await rebuildSite(table, req.method);
 
     res.status(204).end();
   } catch (error) {
